@@ -452,13 +452,13 @@ private func meal(_ id: String, _ date: String, _ kcal: Int, name: String? = nil
 }
 
 @Test func couponsForTheUsersShopsComeFirst() {
-    let purchases = [Purchase(date: "2026-12-01", store: "Lidl"), Purchase(date: "2026-12-03", store: "LIDL"),
-                     Purchase(date: "2026-12-02", store: "Wolt"), Purchase(date: "2025-01-01", store: "Σκλαβενίτης")]
+    let purchases = [Purchase(date: "2026-12-01", store: "Lidl", items: []), Purchase(date: "2026-12-03", store: "LIDL", items: []),
+                     Purchase(date: "2026-12-02", store: "Wolt", items: []), Purchase(date: "2025-01-01", store: "Σκλαβενίτης", items: [])]
     let items = [Coupon(id: "1", store: "Σκλαβενίτης", seen: 9), Coupon(id: "2", store: "Wolt", seen: 1),
                  Coupon(id: "3", store: "Lidl", seen: 1), Coupon(id: "4", store: "Lidl", expires: "2026-12-01", seen: 1)]
     let r = Coupons.rank(items, purchases: purchases, today: "2026-12-08")
-    #expect(r.map(\.id) == ["3", "2", "1"])
-    #expect(r.map(\.mine) == [true, true, false])
+    #expect(r.map { $0.id } == ["3", "2", "1"])
+    #expect(r.map { $0.mine } == [true, true, false])
     let json = #"{"updated":5,"categories":[{"id":"a","name":"A","emoji":"x"}],"items":[{"id":"z","store":"S","title":"t","new":1}]}"#
     let feed = try! JSONDecoder().decode(CouponFeed.self, from: Data(json.utf8))
     #expect(feed.items.first?.kind == "" && feed.items.first?.seen == 0)
