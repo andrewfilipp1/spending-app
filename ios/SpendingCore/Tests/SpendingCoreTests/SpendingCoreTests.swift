@@ -442,3 +442,24 @@ private func meal(_ id: String, _ date: String, _ kcal: Int, name: String? = nil
     let m = SyncMerge.merge(local: next, remote: old, now: 100)
     #expect(m.workouts.map(\.id) == ["w1", "w2"] && m.workouts[0].sets == [22])
 }
+
+@Test func couponShopNamesMatchLikeTheWebApp() {
+    let yes = [("ΑΒ Βασιλόπουλος", "ΑΒ"), ("ΑΒ Βασιλόπουλος", "AB VASILOPOULOS 123"), ("Σκλαβενίτης", "SKLAVENITIS 0421 ATHINA"),
+               ("Lidl", "LIDL HELLAS"), ("Μασούτης", "masoutis"), ("Κωτσόβολος", "Kotsovolos.gr"), ("Wolt", "WOLT*ORDER")]
+    for (a, b) in yes { #expect(Coupons.sameStore(a, b), "\(a) ~ \(b)") }
+    let no = [("Lidl", "Lido cafe"), ("Wolt", "Plaisio"), ("ΑΒ", ""), ("My market", "Market In")]
+    for (a, b) in no { #expect(!Coupons.sameStore(a, b), "\(a) !~ \(b)") }
+}
+
+@Test func couponsForTheUsersShopsComeFirst() {
+    let purchases = [Purchase(date: "2026-12-01", store: "Lidl"), Purchase(date: "2026-12-03", store: "LIDL"),
+                     Purchase(date: "2026-12-02", store: "Wolt"), Purchase(date: "2025-01-01", store: "Σκλαβενίτης")]
+    let items = [Coupon(id: "1", store: "Σκλαβενίτης", seen: 9), Coupon(id: "2", store: "Wolt", seen: 1),
+                 Coupon(id: "3", store: "Lidl", seen: 1), Coupon(id: "4", store: "Lidl", expires: "2026-12-01", seen: 1)]
+    let r = Coupons.rank(items, purchases: purchases, today: "2026-12-08")
+    #expect(r.map(\.id) == ["3", "2", "1"])
+    #expect(r.map(\.mine) == [true, true, false])
+    let json = #"{"updated":5,"categories":[{"id":"a","name":"A","emoji":"x"}],"items":[{"id":"z","store":"S","title":"t","new":1}]}"#
+    let feed = try! JSONDecoder().decode(CouponFeed.self, from: Data(json.utf8))
+    #expect(feed.items.first?.kind == "" && feed.items.first?.seen == 0)
+}

@@ -7,6 +7,7 @@
 //   ALLOWED_ORIGINS  comma-separated, e.g. https://andrewfilipp1.github.io
 //   TRUST_PROXY=1    take the client IP from X-Real-IP (set by Caddy)
 //   ESTIMATE_PROVIDER, ANTHROPIC_API_KEY / GEMINI_API_KEY, ESTIMATE_MODEL, ESTIMATES_PER_DAY  photo estimates (src/estimate.js)
+//   COUPONS_TOKEN    lets the scraper upload the coupon list (src/coupons.js)
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -66,6 +67,7 @@ const env = {
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   ESTIMATE_MODEL: process.env.ESTIMATE_MODEL || '',
   ESTIMATES_PER_DAY: process.env.ESTIMATES_PER_DAY || '',
+  COUPONS_TOKEN: process.env.COUPONS_TOKEN || '',
   clientIP: (req) => (process.env.TRUST_PROXY === '1' ? req.headers.get('X-Real-IP') : null) || req.clientAddress,
 };
 

@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     environment:
       ALLOWED_ORIGINS: https://andrewfilipp1.github.io
+      COUPONS_TOKEN: ${COUPONS_TOKEN:-}
     volumes:
       - sync-data:/data
     networks: [internal]

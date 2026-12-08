@@ -11,8 +11,10 @@
 //   PUT    /v1/data      { version, blob }        → { version } | 409 { version, blob }
 //   DELETE /v1/account                            → 204
 //   POST   /v1/estimate  { image, note? }         → calorie estimate (src/estimate.js)
+//   GET    /v1/coupons   (no account needed)      → public coupon list (src/coupons.js)
 
 import { estimate } from './estimate.js';
+import { coupons } from './coupons.js';
 
 const USER_RE = /^[a-z0-9._-]{3,32}$/;
 const MAX_BODY = 5 * 1024 * 1024;
@@ -60,6 +62,7 @@ async function route(req, env) {
   const { pathname } = new URL(req.url);
   if (pathname === '/v1/health') return json({ ok: true });
   if (pathname === '/v1/register' && req.method === 'POST') return register(req, env);
+  if (pathname === '/v1/coupons') return coupons(req, env, json);
 
   const auth = await authenticate(req, env);
   if (auth.error) return json({ error: auth.error }, auth.status);

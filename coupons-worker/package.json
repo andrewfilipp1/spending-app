@@ -1,0 +1,16 @@
+{
+  "name": "coupons-worker",
+  "private": true,
+  "type": "module",
+  "description": "Finds discount coupons and offers on Greek shop sites and uploads them to the sync server",
+  "scripts": {
+    "start": "node run.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "playwright": "1.49.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

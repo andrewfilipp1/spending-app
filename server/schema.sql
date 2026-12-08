@@ -24,3 +24,9 @@ CREATE TABLE IF NOT EXISTS estimates (
   at       INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS estimates_user ON estimates (username, at);
+-- The latest coupon list from the scraper (public data, one row).
+CREATE TABLE IF NOT EXISTS coupons (
+  id      INTEGER PRIMARY KEY CHECK (id = 1),
+  data    TEXT    NOT NULL,
+  updated INTEGER NOT NULL
+);

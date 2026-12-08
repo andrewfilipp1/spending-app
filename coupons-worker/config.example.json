@@ -1,0 +1,6 @@
+{
+  "pushUrl": "https://sync.62-238-96-63.sslip.io/v1/coupons",
+  "pushToken": "same value as COUPONS_TOKEN in the server's deploy/.env",
+  "geminiKey": "Gemini API key (aistudio.google.com)",
+  "model": "gemini-3.6-flash"
+}

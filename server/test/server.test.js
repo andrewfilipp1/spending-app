@@ -53,3 +53,26 @@ test('CORS only for allowed origins', async () => {
   assert.equal(bad.headers.get('access-control-allow-origin'), null);
   assert.equal((await call('GET', '/v1/health')).headers.get('cache-control'), 'no-store');
 });
+
+test('coupons: public read, upload only with the token, bad fields dropped', async () => {
+  const token = process.env.COUPONS_TOKEN || 'test-token';
+  const feed = {
+    categories: [{ id: 'eshop', name: 'E-shops', emoji: '🛒' }, { id: 'BAD ID', name: 'x' }],
+    items: [
+      { id: 'a1', store: 'Κωτσόβολος', category: 'eshop', title: '-10% σε laptop', code: 'XMAS10', expires: '2026-12-31', url: 'https://kotsovolos.gr/x' },
+      { id: 'a2', store: 'Χ', category: 'eshop', title: 'κακό link', url: 'javascript:alert(1)', expires: 'αύριο' },
+      { id: 'a3', store: 'Y', category: 'nope', title: 'άγνωστη κατηγορία' },
+    ],
+  };
+  const post = (auth) => fetch(`${BASE}/v1/coupons`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) }, body: JSON.stringify(feed) });
+  assert.equal((await post()).status, 401);
+  assert.equal((await post('wrong')).status, 401);
+  const ok = await post(token);
+  assert.deepEqual(await ok.json(), { ok: true, items: 2 });
+  const got = await (await fetch(`${BASE}/v1/coupons`)).json();
+  assert.ok(got.updated > 0);
+  assert.deepEqual(got.categories, [{ id: 'eshop', name: 'E-shops', emoji: '🛒' }]);
+  assert.equal(got.items[0].code, 'XMAS10');
+  assert.equal(got.items[1].url, '');
+  assert.equal(got.items[1].expires, '');
+});

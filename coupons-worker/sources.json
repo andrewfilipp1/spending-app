@@ -1,0 +1,42 @@
+{
+  "categories": [
+    { "id": "supermarket", "name": "Σούπερ μάρκετ", "emoji": "🛒" },
+    { "id": "delivery", "name": "Delivery", "emoji": "🛵" },
+    { "id": "electronics", "name": "Ηλεκτρονικά", "emoji": "💻" },
+    { "id": "fuel", "name": "Καύσιμα", "emoji": "⛽" },
+    { "id": "fashion", "name": "Ρούχα & παπούτσια", "emoji": "👕" },
+    { "id": "beauty", "name": "Ομορφιά & υγεία", "emoji": "💄" },
+    { "id": "home", "name": "Σπίτι", "emoji": "🏠" },
+    { "id": "sports", "name": "Αθλητικά", "emoji": "⚽" },
+    { "id": "travel", "name": "Ταξίδια", "emoji": "✈️" },
+    { "id": "eshop", "name": "E-shops (γενικά)", "emoji": "🏷️" }
+  ],
+  "sources": [
+    { "id": "ab", "category": "supermarket", "store": "ΑΒ Βασιλόπουλος", "url": "https://www.ab.gr/search/promotions" },
+    { "id": "sklavenitis", "category": "supermarket", "store": "Σκλαβενίτης", "url": "https://www.sklavenitis.gr/sylloges/prosfores-hamiles-times/" },
+    { "id": "masoutis", "category": "supermarket", "store": "Μασούτης", "url": "https://www.masoutis.gr/categories/index/prosfores?item=0" },
+    { "id": "mymarket", "category": "supermarket", "store": "My market", "url": "https://www.mymarket.gr/offers" },
+    { "id": "mymarket-1plus1", "category": "supermarket", "store": "My market", "url": "https://www.mymarket.gr/offers/1-plus-1" },
+    { "id": "lidl", "category": "supermarket", "store": "Lidl", "url": "https://www.lidl-hellas.gr/" },
+
+    { "id": "picodi-wolt", "category": "delivery", "store": "Wolt", "url": "https://www.picodi.com/gr/wolt" },
+
+    { "id": "picodi-kotsovolos", "category": "electronics", "store": "Κωτσόβολος", "url": "https://www.picodi.com/gr/kotsovolos" },
+    { "id": "picodi-electronics", "category": "electronics", "url": "https://www.picodi.com/gr/category/hlektronika-eidh" },
+    { "id": "picodi-computers", "category": "electronics", "url": "https://www.picodi.com/gr/category/ypologistes" },
+
+    { "id": "eko", "category": "fuel", "store": "ΕΚΟ", "url": "https://www.eko.gr/product-category/synergasies/" },
+    { "id": "avin", "category": "fuel", "store": "Avin", "url": "https://www.avinoil.gr/category/announcement/?cat=5&page=1" },
+    { "id": "shell", "category": "fuel", "store": "Shell", "url": "https://www.shell.gr/" },
+
+    { "id": "picodi-fashion", "category": "fashion", "url": "https://www.picodi.com/gr/category/moda" },
+    { "id": "picodi-shoes", "category": "fashion", "url": "https://www.picodi.com/gr/category/papoytsia" },
+    { "id": "picodi-beauty", "category": "beauty", "url": "https://www.picodi.com/gr/category/ygeia-kai-omorfia" },
+    { "id": "picodi-cosmetics", "category": "beauty", "url": "https://www.picodi.com/gr/category/kallyntika" },
+    { "id": "picodi-home", "category": "home", "url": "https://www.picodi.com/gr/category/spiti-and-khpos" },
+    { "id": "picodi-sports", "category": "sports", "url": "https://www.picodi.com/gr/category/athlhsh" },
+    { "id": "picodi-travel", "category": "travel", "url": "https://www.picodi.com/gr/category/taxidia-kai-sygkoinonia" },
+    { "id": "picodi-top", "category": "eshop", "url": "https://www.picodi.com/gr/top" },
+    { "id": "picodi-department", "category": "eshop", "url": "https://www.picodi.com/gr/category/polykatasthma" }
+  ]
+}

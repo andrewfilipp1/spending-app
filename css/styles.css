@@ -512,3 +512,23 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .history { list-style: none; margin: 0; padding: 0; }
 .history li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
 .history li:last-child { border-bottom: 0; }
+
+/* ---------- coupons ---------- */
+.back { display: inline-flex; align-items: center; gap: 2px; margin: 4px 0; }
+.back svg { width: 18px; height: 18px; }
+.chips-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
+.chips-scroll::-webkit-scrollbar { display: none; }
+.fchip { flex: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 6px 12px; border-radius: 99px; font-weight: 600; font-size: 0.88rem; white-space: nowrap; }
+.fchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.clist { display: flex; flex-direction: column; gap: 10px; }
+.ccard { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.card .ccard { background: var(--surface-2); border-color: transparent; }
+.ccard.mine { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.ccard-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ccard-store { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.ccard-disc { flex: none; font-weight: 800; color: var(--green); white-space: nowrap; }
+.ccard-title { font-weight: 600; margin: 4px 0; overflow-wrap: anywhere; }
+.ccard-details { font-size: 0.88rem; color: var(--muted); margin-bottom: 4px; }
+.ccard-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.85rem; }
+.ccard-foot .btn { text-decoration: none; }
+.badge.mine { color: var(--accent); background: var(--accent-soft); }
