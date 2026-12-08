@@ -100,3 +100,43 @@ export function checkSources(cfg) {
   }
   return errors;
 }
+
+// Counts AI requests per day (Athens time) in a small file, so a run never goes over the
+// free-tier daily quota — the same API key may also be serving the app's photo estimates.
+export function makeBudget(file, max, date = today()) {
+  const read = () => {
+    const u = readJSON(file, null);
+    return u?.date === date ? u.n : 0;
+  };
+  return {
+    left: () => Math.max(0, max - read()),
+    use() {
+      const n = read();
+      if (n >= max) {
+        const err = new Error(`έφτασε το ημερήσιο όριο αιτημάτων (${max})`);
+        err.name = 'QuotaError';
+        throw err;
+      }
+      writeJSON(file, { date, n: n + 1 });
+    },
+  };
+}
+
+// Groups pages into requests of at most `maxChars` text and `maxPages` pages.
+export function batches(pages, maxChars = 120_000, maxPages = 6) {
+  const out = [];
+  let cur = [];
+  let size = 0;
+  for (const p of pages) {
+    const len = p.text.length + p.links.reduce((s, l) => s + l.text.length + l.href.length + 8, 0);
+    if (cur.length && (size + len > maxChars || cur.length >= maxPages)) {
+      out.push(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(p);
+    size += len;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}

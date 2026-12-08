@@ -47,3 +47,19 @@ test('the shipped sources.json is valid', () => {
   assert.deepEqual(checkSources(cfg), []);
   assert.ok(checkSources({ categories: [{ id: 'A B', name: '' }], sources: [{ id: 'x', category: 'q', url: 'http://' }] }).length >= 4);
 });
+
+test('daily request budget and batching', async () => {
+  const { makeBudget, batches } = await import('../lib.mjs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cw-')), 'usage.json');
+  const b = makeBudget(file, 2, '2026-12-08');
+  b.use(); b.use();
+  assert.equal(b.left(), 0);
+  assert.throws(() => b.use(), { name: 'QuotaError' });
+  assert.equal(makeBudget(file, 2, '2026-12-09').left(), 2); // a new day starts again
+  const page = (n) => ({ text: 'x'.repeat(n), links: [] });
+  assert.deepEqual(batches([page(50), page(50), page(50), page(10)], 120, 6).map((b) => b.length), [2, 2]);
+  assert.deepEqual(batches([page(1), page(1), page(1)], 1000, 2).map((b) => b.length), [2, 1]);
+  assert.equal(batches([page(500)], 100).length, 1); // a big page still gets its own request
+});

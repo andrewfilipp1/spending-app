@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { extractOffers } from './extract.mjs';
-import { buildFeed, checkSources, readJSON, today, toItems, writeJSON } from './lib.mjs';
+import { extractBatch } from './extract.mjs';
+import { batches, buildFeed, checkSources, makeBudget, readJSON, today, toItems, writeJSON } from './lib.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(DIR, ...p);
@@ -22,7 +22,7 @@ const log = (...a) => {
   fs.appendFileSync(logFile, `${line}\n`);
 };
 
-const MAX_TEXT = 30_000;
+const MAX_TEXT = 25_000;
 const MAX_LINKS = 200;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jitter = (min, max) => min + Math.random() * (max - min);
@@ -82,23 +82,46 @@ async function main() {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   });
   const results = {};
-  // Random order and pauses, so the visits do not look like a bot hitting sites in a fixed rhythm.
+  const pages = [];
+  // 1. Visit the pages, in random order with pauses, so it does not look like a bot hitting sites in a rhythm.
   for (const source of [...sources].sort(() => Math.random() - 0.5)) {
     const t0 = Date.now();
     try {
-      const { text, links } = await readPage(ctx, source.url);
-      const answer = await extractOffers({ text, links, source, categories: cfg.categories, date, config });
-      const items = toItems(answer, { source, categories: cfg.categories, links, date });
-      results[source.id] = { ok: true, at: Date.now(), items };
-      log(`ok   ${source.id}: ${items.length} προσφορές (${Math.round((Date.now() - t0) / 1000)}s)`);
+      const page = await readPage(ctx, source.url);
+      pages.push({ source, ...page });
+      log(`σελίδα ${source.id}: ${page.text.length} χαρακτήρες (${Math.round((Date.now() - t0) / 1000)}s)`);
     } catch (err) {
       results[source.id] = { ok: false };
       log(`FAIL ${source.id}: ${String(err.message || err).split('\n')[0]}`);
     }
-    // Long pauses also keep within Gemini's free-tier per-minute limits.
-    await sleep(jitter(25_000, 45_000));
+    await sleep(jitter(8_000, 20_000));
   }
   await browser.close();
+
+  // 2. Read the offers out, several pages per AI request, within today's request budget.
+  const budget = makeBudget(at('state', 'usage.json'), config.maxRequestsPerDay ?? 12, date);
+  let stopped = false;
+  for (const group of batches(pages)) {
+    const ids = group.map((p) => p.source.id).join(', ');
+    if (stopped) {
+      for (const p of group) results[p.source.id] = { ok: false };
+      continue;
+    }
+    try {
+      const answers = await extractBatch({ pages: group, categories: cfg.categories, date, config, budget });
+      group.forEach((p, n) => {
+        const items = toItems(answers[n], { source: p.source, categories: cfg.categories, links: p.links, date });
+        results[p.source.id] = { ok: true, at: Date.now(), items };
+        log(`ok   ${p.source.id}: ${items.length} προσφορές`);
+      });
+    } catch (err) {
+      for (const p of group) results[p.source.id] = { ok: false };
+      log(`FAIL [${ids}]: ${String(err.message || err).split('\n')[0]}`);
+      if (err.name === 'QuotaError') stopped = true; // keep the previous offers for the rest
+    }
+    await sleep(jitter(15_000, 30_000));
+  }
+  log(`αιτήματα AI που απομένουν σήμερα: ${budget.left()}`);
 
   if (only.length) {
     for (const [id, r] of Object.entries(results)) {
