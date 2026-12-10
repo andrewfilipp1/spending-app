@@ -274,24 +274,3 @@ test('sync: workouts merge one by one and survive an older app', () => {
   const m = L.mergeData(next, old, 100);
   assert.deepEqual(m.workouts.map((w) => [w.id, w.sets]), [['w1', [22]]]);
 });
-
-test('coupons: shop names match across Greek, Latin and card statement spellings', () => {
-  const yes = [['ΑΒ Βασιλόπουλος', 'ΑΒ'], ['ΑΒ Βασιλόπουλος', 'AB VASILOPOULOS 123'], ['Σκλαβενίτης', 'SKLAVENITIS 0421 ATHINA'],
-    ['Lidl', 'LIDL HELLAS'], ['Μασούτης', 'masoutis'], ['Κωτσόβολος', 'Kotsovolos.gr'], ['Wolt', 'WOLT*ORDER']];
-  for (const [a, b] of yes) assert.ok(L.sameStore(a, b), `${a} ~ ${b}`);
-  const no = [['Lidl', 'Lido cafe'], ['Wolt', 'Plaisio'], ['ΑΒ', ''], ['My market', 'Market In']];
-  for (const [a, b] of no) assert.ok(!L.sameStore(a, b), `${a} !~ ${b}`);
-});
-
-test('coupons: user shops first, expired dropped', () => {
-  const purchases = [
-    { store: 'Lidl', date: '2026-12-01' }, { store: 'LIDL', date: '2026-12-03' }, { store: 'Wolt', date: '2026-12-02' },
-    { store: 'Σκλαβενίτης', date: '2025-01-01' }, // too old
-  ];
-  const items = [
-    { id: '1', store: 'Σκλαβενίτης', seen: 9 }, { id: '2', store: 'Wolt', seen: 1 },
-    { id: '3', store: 'Lidl', seen: 1 }, { id: '4', store: 'Lidl', expires: '2026-12-01', seen: 1 },
-  ];
-  const r = L.rankCoupons(items, purchases, '2026-12-08');
-  assert.deepEqual(r.map((i) => [i.id, i.mine]), [['3', true], ['2', true], ['1', false]]);
-});

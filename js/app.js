@@ -38,7 +38,7 @@ const KINDS = ['day', 'week', 'month', 'year'];
 const KIND_LABEL = { day: 'Ημερήσιο', week: 'Εβδομαδιαίο', month: 'Μηνιαίο', year: 'Ετήσιο' };
 const PERIOD_NAME = { day: 'Σήμερα', week: 'Αυτή την εβδομάδα', month: 'Αυτόν τον μήνα', year: 'Φέτος' };
 const BASIS = { day: 'ημερήσιου budget', week: 'εβδομαδιαίου budget', month: 'μηνιαίου budget', year: 'ετήσιου budget' };
-const TITLES = { home: 'Τα Οικονομικά μου', history: 'Ιστορικό', stats: 'Στατιστικά', settings: 'Ρυθμίσεις', coupons: 'Κουπόνια & προσφορές' };
+const TITLES = { home: 'Τα Οικονομικά μου', history: 'Ιστορικό', stats: 'Στατιστικά', settings: 'Ρυθμίσεις' };
 const DAY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 10, 14, 30, 60, 90, 180, 365];
 const AUTOLOCK_CHOICES = [[0, 'Αμέσως'], [60, 'Μετά από 1 λεπτό'], [300, 'Μετά από 5 λεπτά'], [900, 'Μετά από 15 λεπτά']];
 
@@ -59,7 +59,6 @@ const state = {
   day: L.today(), // the day the screen was drawn for
   stats: { kind: 'month', ref: L.today(), mode: 'spread', cat: null, sel: null },
   history: { q: '', cat: '' },
-  coupons: { feed: null, at: 0, loading: false, error: false, cat: '', q: '', mine: false },
   hiddenAt: null,
   lastSaved: null, // data as last written, to detect what changed (for sync)
   changes: 0, // bumped on every local save
@@ -510,7 +509,7 @@ function go(tab) {
 function render() {
   if (!state.data) return;
   state.day = L.today();
-  const views = { home: renderHome, history: renderHistory, stats: renderStats, settings: renderSettings, coupons: renderCoupons };
+  const views = { home: renderHome, history: renderHistory, stats: renderStats, settings: renderSettings };
   const view = $('#view');
   view.innerHTML = views[state.tab]();
   applyStyles(view);
@@ -518,7 +517,6 @@ function render() {
   $('#title').textContent = TITLES[state.tab];
   $('#lockTopBtn').hidden = !state.meta?.encrypted;
   if (state.tab === 'settings') fillStorageStatus();
-  if (state.tab === 'home' || state.tab === 'coupons') loadCoupons();
 }
 
 // ---------- home ----------
@@ -561,7 +559,6 @@ function renderHome() {
     ${homeHero(general)}
     <section class="card">${rows}</section>
     ${unexpectedCard(t)}
-    ${couponsCard()}
     ${categoryBudgetsCard(allocs, t)}
     ${offDailyMonth > 0 ? `<p class="note">📌 ${money(offDailyMonth)} σε γενικές πληρωμές αυτόν τον μήνα (συνδρομές κ.λπ.), εκτός ημερήσιου ορίου.</p>` : ''}
     ${committed > 0 ? `<p class="note">📅 ${money(committed)} έχουν ήδη κατανεμηθεί σε επόμενες ημέρες.</p>` : ''}
@@ -722,105 +719,6 @@ function purchaseCard(p) {
     <span class="pcard-amt">${money(total)}
       <span class="pcard-meta">${p.unexpected ? '⚡ ' : p.offDaily || p.items.every((i) => catById(i.cat).offDaily) ? '📌 ' : ''}${L.dayLabel(p.date)}${maxDays > 1 ? ` · ÷${maxDays} ημ.` : ''}</span></span>
   </button>`;
-}
-
-// ---------- coupons ----------
-// The list comes from the sync server (found by the scraper on the home PC). It holds no personal
-// data; which coupons are "for you" is worked out here from your purchases (L.rankCoupons).
-
-const COUPONS_CACHE = 'coupons-cache';
-const COUPONS_MAX_AGE = 60 * 60 * 1000;
-
-function cachedCoupons() {
-  try { return JSON.parse(localStorage.getItem(COUPONS_CACHE)); } catch { return null; }
-}
-
-async function loadCoupons({ force = false } = {}) {
-  const c = state.coupons;
-  if (!c.feed) {
-    const cached = cachedCoupons();
-    if (cached?.feed) Object.assign(c, cached);
-  }
-  if (!Sync.SYNC_URL || c.loading || (!force && c.feed && Date.now() - c.at < COUPONS_MAX_AGE)) return;
-  c.loading = true;
-  if (force) render();
-  try {
-    const res = await fetch(`${Sync.SYNC_URL}/v1/coupons`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(res.status);
-    c.feed = await res.json();
-    c.at = Date.now();
-    c.error = false;
-    try { localStorage.setItem(COUPONS_CACHE, JSON.stringify({ feed: c.feed, at: c.at })); } catch { /* storage blocked */ }
-  } catch {
-    c.error = true;
-  }
-  c.loading = false;
-  if (state.tab === 'coupons' || state.tab === 'home') render();
-}
-
-const rankedCoupons = () => L.rankCoupons(state.coupons.feed?.items || [], P(), L.today());
-const couponCat = (id) => state.coupons.feed?.categories.find((c) => c.id === id);
-const isNew = (i) => i.seen && Date.now() - i.seen < 2 * 86400000;
-
-function couponsCard() {
-  if (!Sync.SYNC_URL) return '';
-  const all = rankedCoupons();
-  if (!all.length) return '';
-  const mine = all.filter((i) => i.mine);
-  const show = (mine.length ? mine : all).slice(0, 3);
-  return `<section class="card">
-    <div class="card-head"><h2 class="card-title">🏷️ ${mine.length ? 'Προσφορές για τα μαγαζιά σου' : 'Κουπόνια & προσφορές'}</h2>
-      <button class="link" data-action="goto" data-tab="coupons">Όλα (${all.length}) →</button></div>
-    <div class="clist">${show.map((i) => couponCard(i, true)).join('')}</div>
-  </section>`;
-}
-
-function renderCoupons() {
-  const c = state.coupons;
-  const items = rankedCoupons();
-  const cats = (c.feed?.categories || []).filter((cat) => items.some((i) => i.category === cat.id));
-  const mineCount = items.filter((i) => i.mine).length;
-  const updated = c.feed?.updated ? new Date(c.feed.updated).toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-  return `
-    <button class="link back" data-action="goto" data-tab="home">${ICON.chevL} Αρχική</button>
-    <div class="filters">
-      <input type="search" class="search" placeholder="Αναζήτηση καταστήματος ή προσφοράς" value="${esc(c.q)}" data-input="coupons-q" aria-label="Αναζήτηση">
-    </div>
-    <div class="chips-scroll" role="group" aria-label="Κατηγορίες">
-      ${mineCount ? `<button class="fchip ${c.mine ? 'on' : ''}" data-action="coupons-mine">⭐ Για μένα (${mineCount})</button>` : ''}
-      ${cats.map((cat) => `<button class="fchip ${c.cat === cat.id ? 'on' : ''}" data-action="coupons-cat" data-cat="${esc(cat.id)}">${esc(cat.emoji)} ${esc(cat.name)}</button>`).join('')}
-    </div>
-    <div id="couponList">${couponList()}</div>
-    <p class="note">${c.loading ? 'Ενημέρωση…' : c.error ? 'Δεν ήταν δυνατή η ενημέρωση — εμφανίζονται οι αποθηκευμένες.' : updated ? `Τελευταίος έλεγχος: ${esc(updated)}` : ''}
-      <button class="link" data-action="coupons-reload">Ανανέωση</button></p>
-    <p class="note">Οι προσφορές μαζεύονται αυτόματα από τα sites των καταστημάτων και από το Picodi· έλεγξε τους όρους πριν τις χρησιμοποιήσεις. Η αντιστοίχιση με τα μαγαζιά σου γίνεται μόνο σε αυτή τη συσκευή.</p>`;
-}
-
-function couponList() {
-  const c = state.coupons;
-  if (!c.feed) return `<p class="empty">${c.loading ? 'Φόρτωση…' : c.error ? 'Δεν ήταν δυνατή η σύνδεση.' : 'Δεν υπάρχουν ακόμη προσφορές.'}</p>`;
-  const q = norm(c.q);
-  const list = rankedCoupons().filter((i) => (!c.cat || i.category === c.cat) && (!c.mine || i.mine)
-    && (!q || norm(`${i.store} ${i.title} ${i.details} ${i.code}`).includes(q)));
-  if (!list.length) return '<p class="empty">Δεν βρέθηκαν προσφορές.</p>';
-  return `<div class="clist">${list.slice(0, 300).map((i) => couponCard(i)).join('')}</div>`;
-}
-
-function couponCard(i, compact = false) {
-  const cat = couponCat(i.category);
-  const exp = i.expires ? `έως ${L.shortDate(i.expires)}` : '';
-  const action = i.code
-    ? `<button class="btn small primary" data-action="coupon-copy" data-code="${esc(i.code)}">📋 ${esc(i.code)}</button>`
-    : i.url ? `<a class="btn small ghost" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${i.kind === 'code' ? 'Δες τον κωδικό' : 'Άνοιγμα'} ↗</a>` : '';
-  return `<article class="ccard ${i.mine ? 'mine' : ''}">
-    <div class="ccard-top">
-      <span class="ccard-store">${esc(cat?.emoji || '🏷️')} ${esc(i.store)}${i.mine ? ' <span class="badge mine">ψωνίζεις εδώ</span>' : ''}${isNew(i) ? ' <span class="badge">νέο</span>' : ''}</span>
-      ${i.discount ? `<span class="ccard-disc">${esc(i.discount)}</span>` : ''}
-    </div>
-    <div class="ccard-title">${esc(i.title)}</div>
-    ${!compact && i.details ? `<div class="ccard-details">${esc(i.details)}</div>` : ''}
-    <div class="ccard-foot"><span class="muted">${esc(exp)}</span>${action}</div>
-  </article>`;
 }
 
 // ---------- history ----------
@@ -1145,23 +1043,6 @@ const actions = {
   },
   add: () => openEditor(),
   goto: (el) => go(el.dataset.tab),
-  'coupons-cat': (el) => {
-    state.coupons.cat = state.coupons.cat === el.dataset.cat ? '' : el.dataset.cat;
-    render();
-  },
-  'coupons-mine': () => {
-    state.coupons.mine = !state.coupons.mine;
-    render();
-  },
-  'coupons-reload': () => loadCoupons({ force: true }),
-  'coupon-copy': async (el) => {
-    try {
-      await navigator.clipboard.writeText(el.dataset.code);
-      toast(`Αντιγράφηκε: ${el.dataset.code}`);
-    } catch {
-      toast(`Κωδικός: ${el.dataset.code}`);
-    }
-  },
   'stats-kind': (el) => {
     Object.assign(state.stats, { kind: el.dataset.kind, ref: L.today(), sel: null });
     render();
@@ -1270,11 +1151,6 @@ const inputs = {
   'hist-q': (el) => {
     state.history.q = el.value;
     refreshHistory();
-  },
-  'coupons-q': (el) => {
-    state.coupons.q = el.value;
-    const list = $('#couponList');
-    if (list) list.innerHTML = couponList();
   },
 };
 

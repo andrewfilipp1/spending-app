@@ -20,7 +20,6 @@ struct HomeView: View {
                         HeroCard(data: data, allocs: general, today: today)
                         PeriodsCard(data: data, allocs: general, today: today)
                         UnexpectedCard(data: data, today: today)
-                        CouponsCard()
                         CategoryBudgetsCard(data: data, allocs: allocs, today: today)
                         let month = Logic.period(.month, today, weekStart: data.settings.weekStart)
                         let monthGeneral = general.filter { month.contains($0.date) }
